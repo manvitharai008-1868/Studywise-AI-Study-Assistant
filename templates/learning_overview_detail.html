@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}{{ summary.chapter_title }} — Studywise{% endblock %}
+{% block topbar_title %}Learning {{ summary.chapter_title }}{% endblock %}
+
+{% block content %}
+<div class="learning-overview-layout">
+<aside class="learning-chapter-nav" aria-label="Chapters in this PDF">
+  <div class="learning-chapter-nav-heading"><span class="card-kicker">THIS PDF</span><strong>Chapter navigation</strong></div>
+  <nav>
+    {% for chapter in chapters %}
+    <a class="learning-chapter-link{% if chapter.index == summary.chapter_index %} is-current{% endif %}" href="{% if chapter.saved_summary_id %}{{ url_for('summary_detail', summary_id=chapter.saved_summary_id) }}{% else %}{{ url_for('summaries', document_id=summary.document_id, chapter_index=chapter.index) }}{% endif %}"{% if chapter.index == summary.chapter_index %} aria-current="page"{% endif %}>
+      <span class="learning-chapter-link-title">{{ chapter.index + 1 }}. {{ chapter.title }}</span>
+      <small>{% if chapter.saved_summary_id %}Open saved lesson{% else %}Create lesson{% endif %}{% if chapter.start_page %} · p. {{ chapter.start_page }}{% endif %}</small>
+    </a>
+    {% endfor %}
+  </nav>
+</aside>
+<div class="learning-overview-main">
+<div class="summary-detail-actions overview-actions">
+  <a class="back-link" href="{{ url_for('summaries', document_id=summary.document_id, chapter_index=summary.chapter_index) }}">← All learning overviews</a>
+  <div class="overview-action-buttons">
+    <a class="button button-secondary" href="{{ url_for('download_learning_overview', summary_id=summary.id) }}">Download JSON</a>
+    <button class="button button-secondary" type="button" data-print-overview>Print</button>
+    <a class="button button-primary" href="{{ url_for('summaries', document_id=summary.document_id, chapter_index=summary.chapter_index) }}">Study another chapter</a>
+  </div>
+</div>
+
+<section class="summary-detail-heading learning-overview-heading">
+  <div class="eyebrow"><span class="eyebrow-dot"></span> AI SMART LEARNING OVERVIEW</div>
+  <h1>{{ summary.chapter_title }}</h1>
+  <p>{{ summary.original_filename }} <span>·</span> Saved {{ summary.created_at[:16] }}
+    <span>·</span> {{ content.get("subject_area", summary.subject) }}
+    <span>·</span> {{ content.get("explanation_level", summary.explanation_level)|title }} level
+    {% if content.chapter_pages.start %}<span>·</span> PDF pages {{ content.chapter_pages.start }}{% if content.chapter_pages.end and content.chapter_pages.end != content.chapter_pages.start %}–{{ content.chapter_pages.end }}{% endif %}{% endif %}
+  </p>
+  {% if content.get("subject_evidence") %}<p class="overview-subject-evidence">Subject detected from the exact PDF phrase: “{{ content.subject_evidence }}”</p>{% endif %}
+</section>
+
+<section class="overview-progress-card" aria-label="Chapter completion">
+  <div class="overview-progress-copy">
+    <strong>Chapter progress</strong>
+    <span><span data-completed-count>{{ completed_count }}</span> of {{ topic_count }} topics completed</span>
+  </div>
+  <progress id="overview-progress" value="{{ completed_count }}" max="{{ topic_count if topic_count else 1 }}" aria-label="Topics completed"></progress>
+</section>
+
+{% if content.coverage == "insufficient" %}
+<div class="overview-coverage overview-coverage-limited" role="status">
+  <strong>Not enough detail in these notes</strong>
+  <p>{{ content.coverage_note or "The selected PDF section does not provide enough information for a reliable lesson." }}</p>
+</div>
+{% elif content.coverage == "limited" %}
+<div class="overview-coverage" role="status">
+  <strong>Limited source coverage</strong>
+  <p>{{ content.coverage_note }}</p>
+</div>
+{% endif %}
+
+<article class="summary-section overview-section learning-big-picture">
+  <div class="summary-section-heading"><span class="summary-section-icon overview-icon">01</span><div><span class="card-kicker">THE BIG PICTURE</span><h2>Chapter introduction</h2></div></div>
+  <p class="overview-text">{{ content.chapter_overview }}</p>
+</article>
+
+<section class="learning-topics-section">
+  <div class="learning-section-title"><div><span class="card-kicker">LEARN IT STEP BY STEP</span><h2>Topics in this section</h2></div><span>{{ topic_count }} topics</span></div>
+  {% if content.topics %}
+  <div class="learning-topic-list">
+    {% for topic in content.topics %}
+    {% set state = topic_states.get(topic.title.casefold(), {}) %}
+    <details class="learning-topic" id="topic-{{ loop.index }}">
+      <summary>
+        <span class="learning-topic-number">{{ "%02d"|format(loop.index) }}</span>
+        <span class="learning-topic-title">{{ topic.title }}</span>
+        <span class="learning-topic-badges">
+          {% if topic.source_emphasis %}<span class="topic-badge topic-source-badge" title="Supported by the exact PDF phrase shown below">Emphasized in PDF</span>{% endif %}
+          {% if topic.revision_priority %}<span class="topic-badge topic-priority-badge">AI revision priority</span>{% endif %}
+          {% if state.is_completed %}<span class="topic-completed-badge">Completed</span>{% endif %}
+        </span>
+        <span class="learning-topic-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="learning-topic-body">
+        <div class="learning-topic-actions">
+          <button type="button" class="topic-state-button{% if state.is_saved %} is-selected{% endif %}" data-topic-state-button data-action="save" data-enabled="{{ 'false' if state.is_saved else 'true' }}" data-topic-title="{{ topic.title }}" aria-pressed="{{ 'true' if state.is_saved else 'false' }}">
+            {{ "★ Saved topic" if state.is_saved else "☆ Save important topic" }}
+          </button>
+          <button type="button" class="topic-state-button{% if state.is_completed %} is-selected{% endif %}" data-topic-state-button data-action="complete" data-enabled="{{ 'false' if state.is_completed else 'true' }}" data-topic-title="{{ topic.title }}" aria-pressed="{{ 'true' if state.is_completed else 'false' }}">
+            {{ "✓ Completed" if state.is_completed else "Mark as completed" }}
+          </button>
+          <form method="post" action="{{ url_for('regenerate_learning_overview_topic', summary_id=summary.id) }}" data-regenerate-form>
+            <input type="hidden" name="topic_title" value="{{ topic.title }}">
+            <button type="submit" class="topic-state-button">Regenerate explanation</button>
+          </form>
+        </div>
+
+        {% if topic.source_emphasis and topic.source_emphasis_evidence %}
+        <p class="topic-source-evidence"><strong>Explicit emphasis in the PDF:</strong> “{{ topic.source_emphasis_evidence }}”</p>
+        {% endif %}
+        <div class="learning-explanation-grid">
+          {% if topic.introduction %}<article><h3>Topic introduction</h3><p>{{ topic.introduction }}</p></article>{% endif %}
+          {% if topic.simple_definition %}<article><h3>Simple definition</h3><p>{{ topic.simple_definition }}</p></article>{% endif %}
+          {% if topic.why_important %}<article><h3>Why it matters</h3><p>{{ topic.why_important }}</p></article>{% endif %}
+          {% if topic.explanation %}<article class="learning-explanation-wide"><h3>How it works</h3><p>{{ topic.explanation }}</p></article>{% endif %}
+          {% if topic.steps %}<article class="learning-explanation-wide"><h3>Step by step</h3><ol>{% for step in topic.steps %}<li>{{ step }}</li>{% endfor %}</ol></article>{% endif %}
+          {% if topic.practical_example %}<article class="learning-explanation-wide"><h3>Example from the notes</h3><p>{{ topic.practical_example }}</p></article>{% endif %}
+          {% if topic.important_points %}<article class="learning-explanation-wide"><h3>Remember</h3><ul>{% for point in topic.important_points %}<li>{{ point }}</li>{% endfor %}</ul></article>{% endif %}
+        </div>
+
+        {% set topic_diagrams = content.diagrams|selectattr("topic_title", "equalto", topic.title)|list %}
+        {% if topic_diagrams %}
+        <div class="learning-diagrams">
+          {% for diagram in topic_diagrams %}
+          <figure class="learning-diagram">
+            <h3>{{ diagram.title }}</h3>
+            <div class="mermaid-diagram">
+              <div class="diagram-render" aria-label="{{ diagram.title }} diagram"></div>
+              <pre class="diagram-source">{{ diagram.mermaid }}</pre>
+              <p class="diagram-error" hidden>We could not render this diagram. The explanation is still available below.</p>
+            </div>
+            <figcaption>{{ diagram.explanation }}</figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if topic.sources %}
+        <p class="overview-sources"><strong>Relevant PDF pages:</strong>
+          {% for source in topic.sources %}{% if source.page_number %}<span>p. {{ source.page_number }}</span>{% endif %}{% endfor %}
+        </p>
+        {% endif %}
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="overview-empty-section">No individual topics could be supported by this section. Review the coverage note above and try another chapter.</div>
+  {% endif %}
+</section>
+
+{% set unassigned_diagrams = content.diagrams|rejectattr("topic_title")|list %}
+{% if unassigned_diagrams %}
+<section class="learning-revision-section">
+  <div class="learning-section-title"><div><span class="card-kicker">VISUAL CONNECTIONS</span><h2>Chapter diagrams</h2></div></div>
+  <div class="learning-diagrams">
+    {% for diagram in unassigned_diagrams %}
+    <figure class="learning-diagram">
+      <h3>{{ diagram.title }}</h3>
+      <div class="mermaid-diagram">
+        <div class="diagram-render" aria-label="{{ diagram.title }} diagram"></div>
+        <pre class="diagram-source">{{ diagram.mermaid }}</pre>
+        <p class="diagram-error" hidden>We could not render this diagram. The explanation is still available below.</p>
+      </div>
+      <figcaption>{{ diagram.explanation }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="learning-revision-grid">
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">WORDS TO KNOW</span><h2>Important definitions</h2></div></div>
+    {% if content.definitions %}
+    <dl class="definition-list learning-definition-list">{% for definition in content.definitions %}<div><dt>{{ definition.term }}</dt><dd>{{ definition.definition }}</dd></div>{% endfor %}</dl>
+    {% else %}<p class="summary-empty-copy">The notes did not provide definitions for this section.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">CORE IDEAS</span><h2>Key concepts</h2></div></div>
+    {% if content.key_concepts %}<ul class="summary-bullet-list">{% for concept in content.key_concepts %}<li>{{ concept }}</li>{% endfor %}</ul>{% else %}<p class="summary-empty-copy">No additional concepts were identified.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">WHEN PRESENT IN THE PDF</span><h2>Formulas and meaning</h2></div></div>
+    {% if content.formulas %}<dl class="definition-list learning-definition-list">{% for formula in content.formulas %}<div><dt><code>{{ formula.formula }}</code></dt><dd>{{ formula.meaning }}</dd></div>{% endfor %}</dl>{% else %}<p class="summary-empty-copy">No formulas were found in the selected source text.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">PROCESS AND COMPARISON</span><h2>How ideas connect</h2></div></div>
+    {% if content.processes %}{% for process in content.processes %}<h3 class="learning-subheading">{{ process.title }}</h3><ol class="learning-numbered-list">{% for step in process.steps %}<li>{{ step }}</li>{% endfor %}</ol>{% endfor %}{% endif %}
+    {% if content.comparisons %}<div class="learning-comparison-list">{% for comparison in content.comparisons %}<article><strong>{{ comparison.concept_a }} <span>vs.</span> {{ comparison.concept_b }}</strong><p>{{ comparison.difference }}</p></article>{% endfor %}</div>{% endif %}
+    {% if not content.processes and not content.comparisons %}<p class="summary-empty-copy">No distinct process or comparison was identified in the selected notes.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">CHAPTER CHECKLIST</span><h2>Key takeaways</h2></div></div>
+    {% if content.takeaways %}<ol class="learning-numbered-list">{% for takeaway in content.takeaways %}<li>{{ takeaway }}</li>{% endfor %}</ol>{% else %}<p class="summary-empty-copy">The source did not contain enough supported takeaways.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">QUICK REVIEW</span><h2>Revision notes</h2></div></div>
+    {% if content.revision_notes %}<ul class="revision-list">{% for note in content.revision_notes %}<li><span aria-hidden="true">✓</span>{{ note }}</li>{% endfor %}</ul>{% else %}<p class="summary-empty-copy">No additional revision notes were identified.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">SUGGESTED BY AI, NOT EXAM PREDICTIONS</span><h2>Revision priorities</h2></div></div>
+    {% if content.revision_priorities %}<ul class="summary-bullet-list">{% for item in content.revision_priorities %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p class="summary-empty-copy">No additional study priorities were suggested.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">PRACTISE RECALL</span><h2>Practice questions</h2></div></div>
+    {% if content.practice_questions %}
+    <ol class="practice-question-list">{% for item in content.practice_questions %}<li><details><summary>{{ item.question }}</summary><p><strong>Suggested answer:</strong> {{ item.answer }}</p></details></li>{% endfor %}</ol>
+    {% else %}<p class="summary-empty-copy">The notes did not support practice questions for this section.</p>{% endif %}
+  </section>
+
+  <section class="learning-revision-section">
+    <div class="learning-section-title"><div><span class="card-kicker">WATCH FOR CONFUSION</span><h2>Common mistakes</h2></div></div>
+    {% if content.common_mistakes %}<ul class="summary-bullet-list">{% for item in content.common_mistakes %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p class="summary-empty-copy">No specific confusing concepts were identified in the source.</p>{% endif %}
+  </section>
+</div>
+
+{% if content.sources %}
+<section class="overview-source-footer">
+  <strong>Retrieved from the selected PDF</strong>
+  <span>{% for source in content.sources %}{% if source.page_number %}Page {{ source.page_number }}{% else %}Source passage {{ source.chunk_index + 1 }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+</section>
+{% endif %}
+<p class="summary-grounding-note"><span aria-hidden="true">ⓘ</span> This lesson was generated from extracted text and retrieved passages in <strong>{{ summary.original_filename }}</strong>. AI revision priorities are suggestions, not exam predictions.</p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/learning_overview.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}AI Smart Learning Overview — Studywise{% endblock %}
+{% block topbar_title %}Learn chapter by chapter{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR LOCAL AI STUDY TEACHER</div>
+    <h1>AI Smart <span>Learning Overview.</span></h1>
+    <p>Turn a chapter from your PDF into a guided lesson with simple explanations, useful diagrams, revision notes, and source pages.</p>
+  </div>
+</section>
+
+<section class="content-card summary-create-card learning-overview-create">
+  <div class="card-heading">
+    <div>
+      <span class="card-kicker">GROUNDED IN YOUR SELECTED PDF</span>
+      <h2>Build a chapter lesson</h2>
+    </div>
+    <span class="summary-source-badge"><span></span> Local Ollama + PDF RAG</span>
+  </div>
+  {% if documents %}
+  <form id="overview-document-form" class="summary-form overview-document-form" action="{{ url_for('summaries') }}" method="get">
+    <label for="summary-document">Study document</label>
+    <select id="summary-document" name="document_id" required>
+      <option value="" disabled{% if not selected_document_id %} selected{% endif %}>Choose a PDF from My Notes</option>
+      {% for document in documents %}
+      <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>{% if document.title %}{{ document.title }}{% else %}{{ document.original_filename }}{% endif %} · {{ document.original_filename }}{% if not document.has_extracted_text %} · no extracted text{% endif %}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  {% if selected_document_id %}
+    {% if available_chapters %}
+    <form id="summary-form" class="summary-form learning-overview-form" action="{{ url_for('summaries') }}" method="post">
+      <input type="hidden" name="document_id" value="{{ selected_document_id }}">
+      <input type="hidden" name="summary_type" value="learning_overview">
+      <input type="hidden" name="summary_length" value="medium">
+      <label for="chapter-index">Chapter or detected section</label>
+      <select id="chapter-index" name="chapter_index" required>
+        {% for chapter in available_chapters %}
+        <option value="{{ chapter.index }}"{% if selected_chapter_index == chapter.index or (selected_chapter_index is none and loop.first) %} selected{% endif %}>
+          {{ loop.index }}. {{ chapter.title }}{% if chapter.start_page %} · p. {{ chapter.start_page }}{% if chapter.end_page and chapter.end_page != chapter.start_page %}–{{ chapter.end_page }}{% endif %}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      <p class="overview-detection-note">Chapter boundaries are detected from headings in the extracted PDF text. Select a detected section to keep the lesson focused.</p>
+      <label for="overview-subject">Subject</label>
+      <select id="overview-subject" name="subject" required>
+        {% for value, label in overview_subjects %}
+        <option value="{{ value }}"{% if selected_subject == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label for="overview-custom-subject" id="custom-subject-label"{% if selected_subject != 'other' %} hidden{% endif %}>Specify the academic subject</label>
+      <input id="overview-custom-subject" name="custom_subject" type="text" maxlength="80" value="{{ selected_custom_subject }}" placeholder="For example, Psychology"{% if selected_subject != 'other' %} hidden{% endif %}>
+      <label for="overview-explanation-level">Explanation level</label>
+      <select id="overview-explanation-level" name="explanation_level" required>
+        {% for level in explanation_levels %}
+        <option value="{{ level }}"{% if selected_explanation_level == level %} selected{% endif %}>{{ level|title }}</option>
+        {% endfor %}
+      </select>
+      <p class="overview-detection-note">For “Detect automatically,” the subject is shown only when the notes contain an exact supporting phrase. Explanations and visuals remain grounded in your PDF.</p>
+      <div class="summary-form-bottom">
+        <span>Teaching style adapts to your subject and level. Facts, formulas, and examples must be supported by this document and local RAG passages.</span>
+        <button id="generate-summary-button" class="button button-primary" type="submit">
+          <span class="generate-label">Generate Learning Overview <span aria-hidden="true">→</span></span>
+          <span id="summary-loading" class="summary-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span> Preparing your chapter lesson…</span>
+        </button>
+      </div>
+    </form>
+    {% else %}
+    <div class="empty-state summary-no-documents">
+      <strong>This PDF has no extractable text yet</strong>
+      <p>Upload a text-based PDF to detect chapters and generate a source-grounded lesson.</p>
+      <a href="{{ url_for('notes') }}">Review My Notes <span aria-hidden="true">→</span></a>
+    </div>
+    {% endif %}
+  {% else %}
+  <div class="overview-select-prompt"><span aria-hidden="true">✦</span><p>Select one of your PDFs to detect its chapters and sections.</p></div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state summary-no-documents">
+    <span class="empty-state-icon">▤</span>
+    <strong>Upload a PDF before creating a learning overview</strong>
+    <p>The local AI teacher uses extracted text from your notes; it does not answer from general knowledge.</p>
+    <a href="{{ url_for('notes') }}">Go to My Notes <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+
+<details class="content-card quick-summary-details">
+  <summary><span><strong>Need a quick summary instead?</strong><small>Keep the original short, medium, or long summary workflow.</small></span><span class="quick-summary-chevron" aria-hidden="true">⌄</span></summary>
+  {% if documents %}
+  <form id="quick-summary-form" class="summary-form" action="{{ url_for('summaries') }}" method="post">
+    <input type="hidden" name="summary_type" value="quick">
+    <label for="quick-summary-document">Study document</label>
+    <select id="quick-summary-document" name="document_id" required>
+      <option value="" disabled{% if not selected_document_id %} selected{% endif %}>Choose a PDF from My Notes</option>
+      {% for document in documents %}
+      <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>{{ document.title or document.original_filename }} · {{ document.original_filename }}{% if not document.has_extracted_text %} · no extracted text{% endif %}</option>
+      {% endfor %}
+    </select>
+    <label for="quick-summary-length">Summary length</label>
+    <select id="quick-summary-length" name="summary_length" required>
+      {% for length in summary_lengths %}
+      <option value="{{ length }}"{% if selected_summary_length == length %} selected{% endif %}>{{ length.title() }}</option>
+      {% endfor %}
+    </select>
+    <div class="summary-form-bottom">
+      <span>Quick summaries remain saved in your study library.</span>
+      <button class="button button-secondary" type="submit">Generate Quick Summary <span aria-hidden="true">→</span></button>
+    </div>
+  </form>
+  {% endif %}
+</details>
+
+<section class="content-card saved-summaries-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">YOUR STUDY LIBRARY</span><h2>Saved learning <span class="count-badge">{{ saved_summaries|length }}</span></h2></div>
+  </div>
+  {% if saved_summaries %}
+  <ul class="saved-summary-list">
+    {% for summary in saved_summaries %}
+    <li>
+      <span class="saved-summary-icon" aria-hidden="true">{% if summary.summary_type == 'learning_overview' %}✦{% else %}▤{% endif %}</span>
+      <span class="saved-summary-copy">
+        <strong>{{ summary.chapter_title or summary.document_title or summary.original_filename }}</strong>
+        <small>{% if summary.summary_type == 'learning_overview' %}AI Smart Learning Overview · {{ summary.subject }} · {{ summary.explanation_level|title }}{% else %}Quick summary · {{ summary.summary_length|title }}{% endif %} · {{ summary.created_at[:16] }}</small>
+      </span>
+      <a class="document-action" href="{{ url_for('summary_detail', summary_id=summary.id) }}">Open <span aria-hidden="true">→</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="saved-summary-empty">Your generated overviews and summaries will be saved here for later review.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/summary.js') }}" defer></script>
+{% endblock %}

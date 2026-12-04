@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fc">
+  <title>{% block title %}Studywise{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar" aria-label="Main sidebar">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-symbol" aria-hidden="true">S</span>
+        <span>studywise<small>LEARN FROM YOUR NOTES</small></span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a class="nav-link{% if request.endpoint == 'dashboard' %} is-active{% endif %}" href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link{% if request.endpoint == 'notes' %} is-active{% endif %}" href="{{ url_for('notes') }}"{% if request.endpoint == 'notes' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h8l4 4v12.5H6z"/><path d="M14 3.75v4h4M9 12h6M9 15.5h6"/></svg>
+          <span>My Notes</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-label sidebar-label-spaced">STUDY TOOLS</div>
+      <nav class="sidebar-nav" aria-label="Study tools">
+        <a class="nav-link{% if request.endpoint == 'summaries' or request.endpoint == 'summary_detail' %} is-active{% endif %}" href="{{ url_for('summaries') }}"{% if request.endpoint == 'summaries' or request.endpoint == 'summary_detail' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>
+          <span>AI Overview</span>
+        </a>
+        <a class="nav-link{% if request.endpoint in ('smart_revision', 'review_revision_topic', 'generate_revision_material') %} is-active{% endif %}" href="{{ url_for('smart_revision') }}"{% if request.endpoint in ('smart_revision', 'review_revision_topic', 'generate_revision_material') %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
+          <span>Smart Revision</span>
+        </a>
+        <a class="nav-link{% if request.endpoint in ('quiz_generator', 'quiz_play', 'quiz_result') %} is-active{% endif %}" href="{{ url_for('quiz_generator') }}"{% if request.endpoint in ('quiz_generator', 'quiz_play', 'quiz_result') %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.9 1.7c-1 .9-1.7 1.2-1.7 2.3M12 16.8h.01"/></svg>
+          <span>Quiz Generator</span>
+        </a>
+        <a class="nav-link{% if request.endpoint in ('flashcards', 'flashcard_study') %} is-active{% endif %}" href="{{ url_for('flashcards') }}"{% if request.endpoint in ('flashcards', 'flashcard_study') %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="12" height="14" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11M8.5 10h5M8.5 13.5h5"/></svg>
+          <span>Flashcards</span>
+        </a>
+        <a class="nav-link{% if request.endpoint in ('video_tutor', 'video_tutor_job_status', 'stream_video_tutorial', 'stream_video_subtitles') %} is-active{% endif %}" href="{{ url_for('video_tutor') }}"{% if request.endpoint in ('video_tutor', 'video_tutor_job_status', 'stream_video_tutorial', 'stream_video_subtitles') %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>
+          <span>AI Video Tutor</span>
+        </a>
+        <a class="nav-link{% if request.endpoint == 'chat_with_notes' %} is-active{% endif %}" href="{{ url_for('chat_with_notes') }}"{% if request.endpoint == 'chat_with_notes' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H11l-5 3v-3H4z"/><path d="M8 9.5h8M8 13h5"/></svg>
+          <span>Chat With Notes</span>
+        </a>
+        <a class="nav-link{% if request.endpoint == 'explain_concept_page' %} is-active{% endif %}" href="{{ url_for('explain_concept_page') }}"{% if request.endpoint == 'explain_concept_page' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.9 1.7c-1 .9-1.7 1.2-1.7 2.3M12 16.8h.01"/></svg>
+          <span>Explain Concepts</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-label sidebar-label-spaced">INSIGHTS</div>
+      <nav class="sidebar-nav" aria-label="Insights">
+        <a class="nav-link{% if request.endpoint == 'performance' %} is-active{% endif %}" href="{{ url_for('performance') }}"{% if request.endpoint == 'performance' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M6.5 16v-4M11 16V7M15.5 16v-6M20 16V4.5"/></svg>
+          <span>Performance</span>
+        </a>
+        <a class="nav-link{% if request.endpoint == 'weak_topic_detection' %} is-active{% endif %}" href="{{ url_for('weak_topic_detection') }}"{% if request.endpoint == 'weak_topic_detection' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21 20H3z"/><path d="M12 9v4M12 16.5h.01"/></svg>
+          <span>Weak Topic Detection</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-help"><span class="help-icon">?</span><div><strong>One step at a time</strong><small>Your study space is ready when you are.</small></div></div>
+        <div class="sidebar-version">AI STUDY ASSISTANT <span>·</span> CAPSTONE</div>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" data-sidebar-close></div>
+    <div class="main-column">
+      <header class="topbar">
+        <button class="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="app-sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-context"><span class="topbar-overline">YOUR PERSONAL STUDY SPACE</span><span class="topbar-title">{% block topbar_title %}Learn at your own pace{% endblock %}</span></div>
+        <div class="topbar-actions">
+          <span id="local-ai-status" class="local-ai-status is-checking" role="status" aria-live="polite" data-status-url="{{ url_for('local_ai_status') }}">
+            <span class="local-ai-status-dot" aria-hidden="true"></span>
+            <span id="local-ai-status-text">Checking local AI…</span>
+          </span>
+          <a class="topbar-action" href="{{ url_for('notes') }}"><span aria-hidden="true">＋</span> Add notes</a>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for category, message in messages %}
+          <div class="flash-message flash-{{ category }}"><span aria-hidden="true">{% if category == 'success' %}✓{% else %}!{% endif %}</span>{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="app-footer"><span>Made for curious minds.</span><span>AI Study Assistant <span class="footer-divider">·</span> Open Innovation</span></footer>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

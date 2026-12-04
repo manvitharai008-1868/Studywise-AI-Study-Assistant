@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Performance — Studywise{% endblock %}
+{% block topbar_title %}Your study performance{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> INSIGHTS</div>
+    <h1>Your <span>performance.</span></h1>
+    <p>Review your completed practice sessions, compare topics, and see how your scores change over time.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('quiz_generator') }}">Practice a quiz <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="stat-grid performance-stat-grid" aria-label="Quiz performance statistics">
+  <article class="stat-card stat-blue">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.9 1.7c-1 .9-1.7 1.2-1.7 2.3M12 16.8h.01"/></svg></span><span class="stat-change">COMPLETED</span></div>
+    <strong>{{ stats.total_quizzes }}</strong><p>Total quizzes completed</p>
+  </article>
+  <article class="stat-card stat-violet">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M6.5 16v-4M11 16V7M15.5 16v-6M20 16V4.5"/></svg></span><span class="stat-change">ALL ATTEMPTS</span></div>
+    <strong>{% if stats.average_score is not none %}{{ stats.average_score|round|int }}%{% else %}—{% endif %}</strong><p>Average score</p>
+  </article>
+  <article class="stat-card stat-green">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/></svg></span><span class="stat-change">PERSONAL BEST</span></div>
+    <strong>{% if stats.best_score is not none %}{{ stats.best_score|round|int }}%{% else %}—{% endif %}</strong><p>Best score</p>
+  </article>
+  <article class="stat-card stat-amber">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11l4 4 6-8"/><path d="M15 7h5v5"/></svg></span><span class="stat-change">FIRST TO LATEST</span></div>
+    <strong>{% if score_improvement is not none %}{% if score_improvement > 0 %}+{% endif %}{{ score_improvement|round(1) }} pts{% else %}—{% endif %}</strong><p>Score improvement</p>
+  </article>
+</section>
+
+<section class="performance-chart-grid" aria-label="Quiz performance charts">
+  <article class="content-card performance-chart-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">SCORE HISTORY</span><h2>Scores over time</h2></div>
+      {% if performance_chart_data.trendScores %}<span class="performance-chart-caption">{{ performance_chart_data.trendScores|length }} quiz{% if performance_chart_data.trendScores|length != 1 %}zes{% endif %}</span>{% endif %}
+    </div>
+    {% if performance_chart_data.trendScores %}
+    <div class="performance-chart-wrap"><canvas id="score-trend-chart" role="img" aria-label="Line chart showing quiz scores over time"></canvas></div>
+    {% else %}
+    <div class="empty-state performance-chart-empty"><span class="empty-state-icon">↗</span><strong>Your progress starts here</strong><p>Complete a quiz to see your score trend.</p><a href="{{ url_for('quiz_generator') }}">Start a quiz <span aria-hidden="true">→</span></a></div>
+    {% endif %}
+  </article>
+
+  <article class="content-card performance-chart-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">AVERAGE BY SUBJECT</span><h2>Subject-wise performance</h2></div>
+      {% if performance_chart_data.subjectScores %}<span class="performance-chart-caption">Average score</span>{% endif %}
+    </div>
+    {% if performance_chart_data.subjectScores %}
+    <div class="performance-chart-wrap"><canvas id="subject-performance-chart" role="img" aria-label="Bar chart showing average quiz score by subject"></canvas></div>
+    <p class="performance-chart-note">Subjects are grouped by the title of each quiz's source notes.</p>
+    {% else %}
+    <div class="empty-state performance-chart-empty"><span class="empty-state-icon">▤</span><strong>No subject data yet</strong><p>Subject averages appear after you complete a quiz.</p><a href="{{ url_for('quiz_generator') }}">Choose a quiz <span aria-hidden="true">→</span></a></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="content-card performance-card weak-topic-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">BASED ON YOUR ANSWER REVIEWS</span><h2>Topics to review</h2></div>
+    <a class="performance-chart-caption" href="{{ url_for('weak_topic_detection') }}">View topic analysis →</a>
+  </div>
+  {% if weak_topics %}
+  <ul class="weak-topic-list">
+    {% for topic in weak_topics %}
+    <li>
+      <div>
+        <strong>{{ topic.topic }}</strong>
+        <small>Missed {{ topic.incorrect_answers }} of {{ topic.questions_seen }} answers</small>
+      </div>
+      <span class="weak-topic-accuracy">{{ topic.accuracy|round|int }}% correct</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state weak-topic-empty">
+    <strong>{% if stats.total_quizzes %}No weak topics identified yet{% else %}Complete a quiz to get started{% endif %}</strong>
+    <p>{% if stats.total_quizzes %}A topic needs at least 3 reviewed questions across 2 quizzes before it can be classified. Check topic analysis for items that need more data.{% else %}Topics you miss will appear here after enough quiz data is available.{% endif %}</p>
+    <a href="{{ url_for('weak_topic_detection') }}">Open Weak Topic Detection <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="content-card performance-card performance-history-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">RECENT ACTIVITY</span><h2>Recent quiz history</h2></div>
+    <span class="count-badge">{{ attempts|length }}</span>
+  </div>
+  {% if attempts %}
+  <div class="table-wrap">
+    <table class="results-table">
+      <thead><tr><th>QUIZ</th><th>SUBJECT / SOURCE NOTES</th><th>COMPLETED</th><th>QUESTIONS CORRECT</th><th>RESULT</th></tr></thead>
+      <tbody>
+        {% for attempt in attempts %}
+        <tr><td>{{ attempt.quiz_name or 'Quiz' }}</td><td>{{ attempt.subject }}</td><td>{{ attempt.completed_at[:16] }}</td><td>{{ attempt.score }} / {{ attempt.total_questions }}</td><td><span class="score-pill">{{ attempt.score_percentage|round|int }}%</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state performance-empty"><span class="empty-state-icon">↗</span><strong>Your quiz history will show here</strong><p>Once you complete a practice quiz, you can review each result and track your progress on this page.</p><a href="{{ url_for('quiz_generator') }}">Visit Quiz Generator <span aria-hidden="true">→</span></a></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if performance_chart_data.trendScores %}
+<script>
+  window.studyPerformance = {{ performance_chart_data|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/performance.js') }}" defer></script>
+{% endif %}
+{% endblock %}

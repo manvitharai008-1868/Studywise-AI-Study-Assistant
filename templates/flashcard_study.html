@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ deck.deck_name }} — Studywise{% endblock %}
+{% block topbar_title %}Flashcard study session{% endblock %}
+
+{% block content %}
+<section class="flashcard-study-heading">
+  <div>
+    <a class="back-link" href="{{ url_for('flashcards') }}">← All flashcard decks</a>
+    <h1>{{ deck.deck_name }}</h1>
+    <p>From {{ deck.document_title or deck.original_filename }} <span>·</span> {{ cards|length }} cards</p>
+  </div>
+  <span class="flashcard-deck-badge">STUDY DECK</span>
+</section>
+
+<section class="flashcard-study-panel content-card" aria-label="Flashcard study controls">
+  <div class="flashcard-progress-row">
+    <span id="flashcard-progress-label" aria-live="polite">Card 1 of {{ cards|length }}</span>
+    <span>Click the card or choose “Show answer” to flip</span>
+  </div>
+  <div class="flashcard-progress-track" role="progressbar" aria-label="Deck progress" aria-valuemin="0" aria-valuemax="{{ cards|length }}" aria-valuenow="1">
+    <span id="flashcard-progress-bar"></span>
+  </div>
+
+  <button id="flashcard-scene" class="flashcard-scene" type="button" aria-label="Flashcard front. Show answer." aria-pressed="false">
+    <span class="flashcard-inner">
+      <span class="flashcard-face flashcard-front" id="flashcard-front-face" aria-hidden="false">
+        <span class="flashcard-face-kicker">FRONT · QUESTION OR CONCEPT</span>
+        <span class="flashcard-card-text" id="flashcard-front-text">{{ cards[0].front }}</span>
+        <span class="flashcard-turn-hint">Click to reveal the answer <span aria-hidden="true">↻</span></span>
+      </span>
+      <span class="flashcard-face flashcard-back" id="flashcard-back-face" aria-hidden="true">
+        <span class="flashcard-face-kicker">BACK · ANSWER</span>
+        <span class="flashcard-card-text" id="flashcard-back-text">{{ cards[0].back }}</span>
+        <span class="flashcard-turn-hint">Click to return to the question <span aria-hidden="true">↻</span></span>
+      </span>
+    </span>
+  </button>
+
+  <div class="flashcard-study-actions">
+    <button id="previous-flashcard" class="button button-secondary" type="button" disabled>← Previous</button>
+    <button id="show-flashcard-answer" class="button button-primary" type="button">Show answer</button>
+    <button id="next-flashcard" class="button button-secondary" type="button">Next →</button>
+  </div>
+  <div class="flashcard-shuffle-row">
+    <span>Review in any order. Your saved deck stays unchanged.</span>
+    <button id="shuffle-flashcards" class="shuffle-button" type="button"><span aria-hidden="true">⤨</span> Shuffle</button>
+  </div>
+</section>
+
+<script id="flashcard-data" type="application/json">{{ cards|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/flashcards.js') }}" defer></script>
+{% endblock %}

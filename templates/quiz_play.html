@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.quiz_name }} — Studywise{% endblock %}
+{% block topbar_title %}Quiz in progress{% endblock %}
+
+{% block content %}
+<section class="quiz-play-heading">
+  <div>
+    <a class="back-link" href="{{ url_for('quiz_generator') }}">← Quiz Generator</a>
+    <h1>{{ quiz.quiz_name }}</h1>
+    <p>{{ quiz.difficulty.title() }} difficulty <span>·</span> {{ questions|length }} questions</p>
+  </div>
+  <span class="quiz-level-badge level-{{ quiz.difficulty }}">{{ quiz.difficulty.title() }}</span>
+</section>
+
+<section class="quiz-play-card content-card">
+  <div class="quiz-progress-row"><span id="quiz-question-counter" aria-live="polite">Question 1 of {{ questions|length }}</span><span>{{ questions|length }} questions</span></div>
+  <div class="quiz-progress-track"><span id="quiz-progress-bar"></span></div>
+
+  <form id="quiz-form" action="{{ url_for('quiz_play', quiz_id=quiz.id) }}" method="post" data-question-count="{{ questions|length }}">
+    {% for item in questions %}
+    {% set question_index = loop.index0 %}
+    <fieldset class="quiz-question" data-question-index="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
+      <legend><span class="question-number">QUESTION {{ "%02d"|format(loop.index) }}</span><span class="question-prompt">{{ item.question }}</span></legend>
+      <div class="quiz-options">
+        {% for label, option in item.options.items() %}
+        <label class="quiz-option">
+          <input type="radio" name="answer_{{ question_index }}" value="{{ label }}">
+          <span class="quiz-option-letter">{{ label }}</span>
+          <span class="quiz-option-text">{{ option }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+
+    <div class="quiz-controls">
+      <button id="previous-question" class="button button-secondary" type="button" disabled>← Previous</button>
+      <button id="next-question" class="button button-primary" type="button">Next question →</button>
+      <button id="submit-quiz" class="button button-primary" type="submit" hidden>Submit quiz <span aria-hidden="true">✓</span></button>
+    </div>
+  </form>
+</section>
+<p class="quiz-security-note"><span aria-hidden="true">ⓘ</span> Your score is calculated after submission. Answers and explanations are revealed on the results page.</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}" defer></script>
+{% endblock %}

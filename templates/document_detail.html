@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.title or document.original_filename }} — Studywise{% endblock %}
+{% block topbar_title %}Document details{% endblock %}
+
+{% block content %}
+<div class="document-detail-actions">
+  <a class="back-link" href="{{ url_for('notes') }}">← All notes</a>
+  <div class="document-action-group">
+    {% if pdf_available %}
+    <a class="button button-secondary" href="{{ url_for('open_document', document_id=document.id) }}" target="_blank" rel="noopener">Open PDF</a>
+    <a class="button button-secondary" href="{{ url_for('download_document', document_id=document.id) }}">Download</a>
+    {% endif %}
+    <form action="{{ url_for('delete_document', document_id=document.id) }}" method="post" data-confirm="Delete this document and its extracted text? This cannot be undone.">
+      <button class="button button-danger" type="submit">Delete note</button>
+    </form>
+  </div>
+</div>
+
+<section class="document-detail-heading">
+  <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR STUDY MATERIAL</div>
+  <h1>{{ document.title or document.original_filename }}</h1>
+  <p>{{ document.original_filename }} <span>·</span> Added {{ document.uploaded_at[:16] }} <span>·</span>
+    {% if page_count %}{{ page_count }} page{% if page_count != 1 %}s{% endif %}{% else %}Page count unavailable{% endif %}
+  </p>
+</section>
+
+{% if not pdf_available %}
+<div class="summary-alert" role="status">
+  <strong>The original PDF is unavailable.</strong>
+  <span>The extracted text saved in your library is still shown below when available.</span>
+</div>
+{% endif %}
+{% if extraction_error %}
+<div class="summary-alert" role="status">
+  <strong>Page information could not be refreshed.</strong>
+  <span>{{ extraction_error }}</span>
+</div>
+{% endif %}
+
+<section class="document-study-actions content-card">
+  <div>
+    <span class="card-kicker">CONTINUE STUDYING</span>
+    <h2>Use these notes</h2>
+  </div>
+  <div class="document-action-group">
+    <a class="document-action" href="{{ url_for('summaries', document_id=document.id) }}">AI Summary</a>
+    <a class="document-action" href="{{ url_for('quiz_generator', document_id=document.id) }}">Generate quiz</a>
+    <a class="document-action" href="{{ url_for('flashcards', document_id=document.id) }}">Flashcards</a>
+    <a class="document-action" href="{{ url_for('chat_with_notes', document_id=document.id) }}">Chat with notes</a>
+    <a class="document-action" href="{{ url_for('explain_concept_page', document_id=document.id) }}">Explain a concept</a>
+  </div>
+</section>
+
+{% if pdf_available %}
+<section class="content-card document-preview-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">ORIGINAL DOCUMENT</span><h2>PDF preview</h2></div>
+    <a class="subtle-link" href="{{ url_for('open_document', document_id=document.id) }}" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
+  </div>
+  <iframe class="document-preview" src="{{ url_for('open_document', document_id=document.id) }}" title="PDF preview: {{ document.original_filename }}"></iframe>
+</section>
+{% endif %}
+
+<section class="content-card document-text-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">EXTRACTED WITH PYMUPDF</span><h2>Readable text from your PDF</h2></div>
+  </div>
+  {% if pages %}
+  <div class="document-pages">
+    {% for page in pages %}
+    <details class="document-page" {% if loop.first %}open{% endif %}>
+      <summary>
+        {% if page.page_number %}Page {{ page.page_number }}{% else %}Extracted text{% endif %}
+      </summary>
+      {% if page.extracted_text %}
+      <pre>{{ page.extracted_text }}</pre>
+      {% else %}
+      <p class="document-empty-page">No selectable text was found on this page.</p>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </div>
+  {% elif document.extracted_text %}
+  <div class="document-text-fallback"><pre>{{ document.extracted_text }}</pre></div>
+  {% else %}
+  <div class="empty-state document-text-empty">
+    <strong>No extracted text is available</strong>
+    <p>This PDF may be scanned or its text could not be read. Upload a text-based PDF to use the study tools.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

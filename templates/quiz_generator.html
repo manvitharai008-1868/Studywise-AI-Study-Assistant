@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Generator — Studywise{% endblock %}
+{% block topbar_title %}Practice from your notes{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE-GROUNDED PRACTICE</div>
+    <h1>Quiz <span>Generator.</span></h1>
+    <p>Choose your PDF and practice settings. Every question and explanation is generated from that document’s extracted text.</p>
+  </div>
+</section>
+
+<section class="content-card quiz-create-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">SET UP A PRACTICE SESSION</span><h2>Build your quiz</h2></div>
+    <span class="summary-source-badge"><span></span> Questions use your selected PDF only</span>
+  </div>
+  {% if documents %}
+  <form id="quiz-generator-form" class="quiz-generator-form" action="{{ url_for('quiz_generator') }}" method="post">
+    <label for="quiz-document">Study document</label>
+    <select id="quiz-document" name="document_id" required>
+      <option value="" disabled{% if not selected_document_id %} selected{% endif %}>Choose a PDF from My Notes</option>
+      {% for document in documents %}
+      <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>{{ document.title or document.original_filename }} · {{ document.original_filename }}</option>
+      {% endfor %}
+    </select>
+
+    <div class="quiz-settings-grid">
+      <div>
+        <label for="question-count">Number of questions</label>
+        <select id="question-count" name="number_of_questions" required>
+          {% for count in question_counts %}
+          <option value="{{ count }}"{% if count == 10 %} selected{% endif %}>{{ count }} questions</option>
+          {% endfor %}
+        </select>
+        <small>Choose 5, 10, or 20 questions.</small>
+      </div>
+      <div>
+        <label for="quiz-difficulty">Difficulty</label>
+        <select id="quiz-difficulty" name="difficulty" required>
+          {% for level in difficulty_levels %}
+          <option value="{{ level }}"{% if level == 'medium' %} selected{% endif %}>{{ level.title() }}</option>
+          {% endfor %}
+        </select>
+        <small>Set the level that suits your revision.</small>
+      </div>
+    </div>
+
+    <label for="quiz-name">Quiz name <span class="field-optional">Optional</span></label>
+    <input id="quiz-name" class="quiz-name-input" type="text" name="quiz_name" maxlength="120" placeholder="Leave blank to use the document name">
+
+    <div class="quiz-generator-footer">
+      <span>Correct answers stay on the server until you submit.</span>
+      <button id="generate-quiz-button" class="button button-primary" type="submit">
+        <span class="quiz-generate-label">Generate Quiz <span aria-hidden="true">→</span></span>
+        <span id="quiz-generation-loading" class="summary-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span> Creating your questions…</span>
+      </button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state quiz-empty-state">
+    <span class="empty-state-icon">?</span>
+    <strong>Upload notes to build your first quiz</strong>
+    <p>Quiz generation uses extracted text from your PDF and won’t use unrelated general knowledge.</p>
+    <a href="{{ url_for('notes') }}">Go to My Notes <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz-generator.js') }}" defer></script>
+{% endblock %}

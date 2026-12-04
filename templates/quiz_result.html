@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz results — Studywise{% endblock %}
+{% block topbar_title %}Your quiz results{% endblock %}
+
+{% block content %}
+<section class="quiz-result-heading">
+  <div class="eyebrow"><span class="eyebrow-dot"></span> QUIZ COMPLETE</div>
+  <h1>{{ attempt.quiz_name or 'Quiz results' }}</h1>
+  <p>Completed {{ attempt.completed_at[:16] }} · Review your answers and explanations below.</p>
+</section>
+
+<section class="quiz-score-card content-card">
+  <div class="quiz-score-ring"><span>{{ attempt.score_percentage|round|int }}%</span><small>SCORE</small></div>
+  <div class="quiz-score-copy">
+    <span class="card-kicker">YOUR RESULT</span>
+    <h2>{{ attempt.score }} <span>/ {{ attempt.total_questions }}</span></h2>
+    <p>correct answers</p>
+    <a class="button button-primary" href="{{ url_for('quiz_generator') }}">Create another quiz <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<section class="quiz-review-section">
+  <div class="review-heading"><div><span class="card-kicker">LEARN FROM EACH QUESTION</span><h2>Answer review</h2></div><a class="subtle-link" href="{{ url_for('performance') }}">View performance <span aria-hidden="true">→</span></a></div>
+  <div class="quiz-review-list">
+    {% for item in review %}
+    <article class="quiz-review-card content-card">
+      <div class="review-question-heading">
+        <span class="review-question-number">QUESTION {{ "%02d"|format(loop.index) }}</span>
+        {% if item.is_correct %}<span class="review-status is-correct">✓ Correct</span>{% else %}<span class="review-status is-incorrect">Review this one</span>{% endif %}
+      </div>
+      <h3>{{ item.question }}</h3>
+      <ul class="review-options">
+        {% for label, option in item.options.items() %}
+        <li class="{% if label == item.correct_answer %}is-answer{% elif label == item.selected_answer %}is-selected-wrong{% endif %}">
+          <span class="quiz-option-letter">{{ label }}</span><span>{{ option }}</span>
+          {% if label == item.correct_answer %}<strong>Correct answer</strong>{% elif label == item.selected_answer %}<strong>Your answer</strong>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="answer-explanation"><strong>Why</strong><p>{{ item.explanation }}</p></div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

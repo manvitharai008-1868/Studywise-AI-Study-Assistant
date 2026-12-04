@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ summary.title }} — Studywise{% endblock %}
+{% block topbar_title %}Summary from {{ summary.document_title or summary.original_filename }}{% endblock %}
+
+{% block content %}
+<div class="summary-detail-actions">
+  <a class="back-link" href="{{ url_for('summaries') }}">← All summaries</a>
+  <a class="button button-secondary" href="{{ url_for('summaries', document_id=summary.document_id) }}">Generate another</a>
+</div>
+<section class="summary-detail-heading">
+  <div class="eyebrow"><span class="eyebrow-dot"></span> GENERATED FROM YOUR PDF</div>
+  <h1>{{ summary.document_title or summary.original_filename }}</h1>
+  <p>{{ summary.original_filename }} <span>·</span> {{ summary.summary_length|title }} summary <span>·</span> Saved {{ summary.created_at[:16] }}</p>
+</section>
+
+<article class="summary-section overview-section">
+  <div class="summary-section-heading"><span class="summary-section-icon overview-icon">01</span><div><span class="card-kicker">THE BIG PICTURE</span><h2>Chapter overview</h2></div></div>
+  <p class="overview-text">{{ content.chapter_overview }}</p>
+</article>
+
+<div class="summary-content-grid">
+  <article class="summary-section">
+    <div class="summary-section-heading"><span class="summary-section-icon topics-icon">02</span><div><span class="card-kicker">CORE CONCEPTS</span><h2>Important topics</h2></div></div>
+    {% if content.important_topics %}
+    <ul class="summary-bullet-list">
+      {% for topic in content.important_topics %}<li>{{ topic }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="summary-empty-copy">No key topics were identified in the source text.</p>{% endif %}
+  </article>
+
+  <article class="summary-section">
+    <div class="summary-section-heading"><span class="summary-section-icon definitions-icon">03</span><div><span class="card-kicker">WORDS TO KNOW</span><h2>Key definitions</h2></div></div>
+    {% if content.key_definitions %}
+    <dl class="definition-list">
+      {% for definition in content.key_definitions %}
+      <div><dt>{{ definition.term }}</dt><dd>{{ definition.definition }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% else %}<p class="summary-empty-copy">No definitions were identified in the source text.</p>{% endif %}
+  </article>
+
+  <article class="summary-section">
+    <div class="summary-section-heading"><span class="summary-section-icon points-icon">04</span><div><span class="card-kicker">REMEMBER THESE</span><h2>Important points</h2></div></div>
+    {% if content.important_points %}
+    <ul class="summary-bullet-list">
+      {% for point in content.important_points %}<li>{{ point }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="summary-empty-copy">No additional points were identified in the source text.</p>{% endif %}
+  </article>
+
+  <article class="summary-section revision-section">
+    <div class="summary-section-heading"><span class="summary-section-icon revision-icon">05</span><div><span class="card-kicker">QUICK REVIEW</span><h2>Short revision notes</h2></div></div>
+    {% if content.revision_notes %}
+    <ul class="revision-list">
+      {% for note in content.revision_notes %}<li><span aria-hidden="true">✓</span>{{ note }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="summary-empty-copy">No revision notes were identified in the source text.</p>{% endif %}
+  </article>
+</div>
+<p class="summary-grounding-note"><span aria-hidden="true">ⓘ</span> This summary is based on the extracted text of <strong>{{ summary.original_filename }}</strong>. Check the PDF if you need more detail.</p>
+{% endblock %}

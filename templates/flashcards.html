@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Flashcards — Studywise{% endblock %}
+{% block topbar_title %}Learn with flashcards{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SOURCE-GROUNDED STUDY</div>
+    <h1>Flashcards<span>.</span></h1>
+    <p>Turn your PDF notes into quick question-and-answer cards for focused revision.</p>
+  </div>
+</section>
+
+<section class="content-card flashcard-create-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">CREATE A STUDY DECK</span><h2>Generate from your notes</h2></div>
+    <span class="summary-source-badge"><span></span> Uses your selected PDF only</span>
+  </div>
+  {% if documents %}
+  <form id="flashcard-generator-form" class="flashcard-generator-form" action="{{ url_for('flashcards') }}" method="post">
+    <label for="flashcard-document">Study document</label>
+    <select id="flashcard-document" name="document_id" required>
+      <option value="" disabled{% if not selected_document_id %} selected{% endif %}>Choose a PDF from My Notes</option>
+      {% for document in documents %}
+      <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>{{ document.title or document.original_filename }} · {{ document.original_filename }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="flashcard-count">Number of cards</label>
+    <input id="flashcard-count" type="number" name="number_of_cards" min="{{ minimum_cards }}" max="{{ maximum_cards }}" value="12" required>
+    <small>Choose {{ minimum_cards }}–{{ maximum_cards }} concise cards.</small>
+
+    <div class="flashcard-generator-footer">
+      <span>Cards are saved with the source document so you can study them again.</span>
+      <button id="generate-flashcards-button" class="button button-primary" type="submit">
+        <span class="flashcard-generate-label">Generate flashcards <span aria-hidden="true">→</span></span>
+        <span id="flashcard-generation-loading" class="summary-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span> Creating your cards…</span>
+      </button>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-state flashcards-empty-state">
+    <span class="empty-state-icon">▤</span>
+    <strong>Upload notes to create your first deck</strong>
+    <p>Flashcards use selectable text from your PDF and won’t add unrelated facts.</p>
+    <a href="{{ url_for('notes') }}">Go to My Notes <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="content-card saved-flashcards-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">YOUR STUDY LIBRARY</span><h2>Saved decks</h2></div>
+    <span class="count-badge">{{ saved_decks|length }}</span>
+  </div>
+  {% if saved_decks %}
+  <ul class="saved-flashcard-list">
+    {% for deck in saved_decks %}
+    <li class="saved-flashcard-item">
+      <span class="saved-flashcard-icon" aria-hidden="true">F</span>
+      <span class="saved-flashcard-copy">
+        <strong>{{ deck.deck_name }}</strong>
+        <small>{{ deck.document_title or deck.original_filename }} · {{ deck.card_count }} cards · {{ deck.created_at[:10] }}</small>
+      </span>
+      <a class="document-action" href="{{ url_for('flashcard_study', deck_id=deck.id) }}">Study <span aria-hidden="true">→</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="saved-flashcards-empty">Your generated decks will be saved here.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/flashcards.js') }}" defer></script>
+{% endblock %}

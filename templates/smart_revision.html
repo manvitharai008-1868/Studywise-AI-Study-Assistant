@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Revision — Studywise{% endblock %}
+{% block topbar_title %}Your adaptive revision plan{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SPACED REPETITION</div>
+    <h1>Smart <span>Revision.</span></h1>
+    <p>Review topics from your uploaded notes. Your next dates adapt to how difficult each review felt.</p>
+  </div>
+</section>
+
+<section class="content-card revision-filter-card">
+  {% if documents %}
+  <form method="get" action="{{ url_for('smart_revision') }}" class="revision-filter-form">
+    <label for="revision-document">Study document</label>
+    <select id="revision-document" name="document_id">
+      <option value="">All documents</option>
+      {% for document in documents %}
+      <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>{{ document.title or document.original_filename }}</option>
+      {% endfor %}
+    </select>
+    <button class="button button-secondary" type="submit">Show revision plan</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="stat-grid revision-stat-grid" aria-label="Revision progress">
+  <article class="stat-card stat-blue"><div class="stat-card-top"><span class="stat-change">TRACKED TOPICS</span></div><strong>{{ metrics.total_topics }}</strong><p>Topics from your PDFs</p></article>
+  <article class="stat-card stat-violet"><div class="stat-card-top"><span class="stat-change">DUE NOW</span></div><strong>{{ metrics.due_topics }}</strong><p>Topics ready to review</p></article>
+  <article class="stat-card stat-green"><div class="stat-card-top"><span class="stat-change">UNDERSTOOD</span></div><strong>{{ metrics.understood_topics }}</strong><p>Topics rated Good or Easy</p></article>
+  <article class="stat-card stat-amber"><div class="stat-card-top"><span class="stat-change">LAST 7 DAYS</span></div><strong>{{ metrics.completed_this_week }}</strong><p>Completed review sessions</p></article>
+</section>
+
+<section class="revision-overview-grid">
+  <article class="content-card revision-calendar-card">
+    <div class="card-heading"><div><span class="card-kicker">NEXT SEVEN DAYS</span><h2>Revision calendar</h2></div></div>
+    <div class="revision-calendar">
+      {% for day in revision_calendar %}
+      <div class="revision-calendar-day{% if day.is_today %} is-today{% endif %}">
+        <strong>{{ day.label }}</strong><span>{{ day.date_label }}</span>
+        <small>{{ day.due_count }} due</small><small>{{ day.completed_count }} done</small>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="content-card revision-due-card">
+    <div class="card-heading"><div><span class="card-kicker">TODAY'S PLAN</span><h2>Due for revision</h2></div><span class="count-badge">{{ due_topics|length }}</span></div>
+    {% if due_topics %}
+    <ul class="revision-due-list">
+      {% for topic in due_topics[:6] %}
+      <li><a href="#revision-topic-{{ topic.id }}">{{ topic.title }}</a><small>{{ topic.document_title or topic.original_filename }}</small></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="revision-empty-copy">{% if topics %}Nothing is due today. Your next sessions are shown in the calendar.{% else %}Choose a text-based PDF to build a revision plan from its chapters and saved learning overviews.{% endif %}</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="content-card revision-topics-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">YOUR STUDY QUEUE</span><h2>Topics to practise</h2></div>
+    <span class="performance-chart-caption">Rate each review to schedule the next one</span>
+  </div>
+  {% if topics %}
+  <div class="revision-topic-list">
+    {% for topic in topics %}
+    <article class="revision-topic-row" id="revision-topic-{{ topic.id }}">
+      <div class="revision-topic-heading">
+        <div><span class="card-kicker">{{ topic.document_title or topic.original_filename }}</span><h3>{{ topic.title }}</h3></div>
+        <span class="revision-state revision-state-{{ topic.learner_status or 'new' }}">{{ (topic.learner_status or 'new')|replace('_', ' ')|title }}</span>
+      </div>
+      <p class="revision-next-date">
+        {% if topic.interval_days %}Every {{ topic.interval_days }} day{% if topic.interval_days != 1 %}s{% endif %}{% else %}First review{% endif %}
+        · Due {{ topic.due_at[:16] }}
+      </p>
+      <div class="revision-topic-actions">
+        <form method="post" action="{{ url_for('review_revision_topic', topic_id=topic.id) }}" data-revision-submit>
+          <button class="button button-secondary" type="submit" name="rating" value="again">Need practice</button>
+          <button class="button button-secondary" type="submit" name="rating" value="hard">Hard</button>
+          <button class="button button-primary" type="submit" name="rating" value="good">Understood</button>
+          <button class="button button-secondary" type="submit" name="rating" value="easy">Easy</button>
+        </form>
+        <form method="post" action="{{ url_for('generate_revision_material', topic_id=topic.id) }}" data-revision-submit>
+          <button class="button button-secondary" type="submit" name="kind" value="flashcards">Generate flashcards</button>
+          <button class="button button-secondary" type="submit" name="kind" value="quiz">Topic quiz</button>
+        </form>
+      </div>
+      {% if topic.flashcard_deck_id or topic.revision_quiz_id %}
+      <div class="revision-material-links">
+        {% if topic.flashcard_deck_id %}<a href="{{ url_for('flashcard_study', deck_id=topic.flashcard_deck_id) }}">Open saved flashcards</a>{% endif %}
+        {% if topic.revision_quiz_id %}<a href="{{ url_for('quiz_play', quiz_id=topic.revision_quiz_id) }}">Open topic quiz</a>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state revision-empty-state">
+    <span class="empty-state-icon">↻</span>
+    <strong>{% if documents %}No revision topics yet{% else %}Upload a PDF to get started{% endif %}</strong>
+    <p>{% if documents %}Topics appear here after chapter detection or when you save an AI Learning Overview.{% else %}Smart Revision builds topic sessions from the text in your uploaded study notes.{% endif %}</p>
+    <a href="{{ url_for('summaries') }}">Open AI Overview <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/revision.js') }}" defer></script>
+{% endblock %}

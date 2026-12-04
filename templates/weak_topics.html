@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Weak Topic Detection — Studywise{% endblock %}
+{% block topbar_title %}Topic performance from your quiz history{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> PERSONALIZED INSIGHTS</div>
+    <h1>Topic <span>progress.</span></h1>
+    <p>See which note-based topics are strong, improving, or need more practice, based on your saved quiz answers.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('smart_revision') }}">Open Smart Revision <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="topic-insight-note" role="note">
+  <strong>How classifications work</strong>
+  <p>A topic is classified only after at least 3 reviewed questions across 2 separate quiz attempts. This avoids calling a topic weak from too little evidence. Improvement compares your latest quiz result with earlier results.</p>
+</section>
+
+<section class="stat-grid topic-insight-stats" aria-label="Topic performance counts">
+  <article class="stat-card stat-amber"><div class="stat-card-top"><span class="stat-change">NEEDS PRACTICE</span></div><strong>{{ weak_count }}</strong><p>Topics to revisit</p></article>
+  <article class="stat-card stat-blue"><div class="stat-card-top"><span class="stat-change">IMPROVING</span></div><strong>{{ improving_count }}</strong><p>Topics trending upward</p></article>
+  <article class="stat-card stat-green"><div class="stat-card-top"><span class="stat-change">STRONG</span></div><strong>{{ strong_count }}</strong><p>Topics with solid results</p></article>
+  <article class="stat-card stat-violet"><div class="stat-card-top"><span class="stat-change">MORE DATA NEEDED</span></div><strong>{{ insufficient_count }}</strong><p>Topics not classified yet</p></article>
+</section>
+
+<section class="content-card topic-assessments-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">TOPIC-BY-TOPIC HISTORY</span><h2>Your learning signals</h2></div>
+    <span class="performance-chart-caption">{{ assessments|length }} tracked topic{% if assessments|length != 1 %}s{% endif %}</span>
+  </div>
+  {% if assessments %}
+  <div class="topic-assessment-list">
+    {% for topic in assessments %}
+    <article class="topic-assessment topic-assessment-{{ topic.status }}">
+      <header class="topic-assessment-heading">
+        <div>
+          <span class="card-kicker">{{ topic.document_title or topic.original_filename }}</span>
+          <h3>{{ topic.title }}</h3>
+        </div>
+        <span class="topic-status topic-status-{{ topic.status }}">{% if topic.status == 'insufficient' %}More Data Needed{% elif topic.status == 'weak' %}Needs Practice{% else %}{{ topic.status|title }}{% endif %}</span>
+      </header>
+      {% if topic.total_questions %}
+      <div class="topic-assessment-metrics">
+        <span><strong>{{ topic.accuracy|round|int }}%</strong> accuracy</span>
+        <span>{{ topic.correct_answers }} correct</span>
+        <span>{{ topic.incorrect_answers }} incorrect</span>
+        {% if topic.repeated_mistakes %}<span>{{ topic.repeated_mistakes }} repeated miss{% if topic.repeated_mistakes != 1 %}es{% endif %}</span>{% endif %}
+        <span>{{ topic.quiz_attempts }} quiz{% if topic.quiz_attempts != 1 %}zes{% endif %}</span>
+      </div>
+      <progress class="topic-accuracy-track" max="100" value="{{ topic.accuracy }}" aria-label="{{ topic.title }} accuracy: {{ topic.accuracy|round|int }} percent">{{ topic.accuracy|round|int }}%</progress>
+      {% else %}
+      <p class="topic-insufficient-copy">No quiz answers have been recorded for this topic yet.</p>
+      {% endif %}
+
+      {% if topic.history %}
+      <div class="topic-history" aria-label="Quiz accuracy over time">
+        <span class="topic-history-label">RECENT QUIZZES</span>
+        <div class="topic-history-bars">
+          {% for result in topic.history[-6:] %}
+          <div class="topic-history-entry" title="{{ result.recorded_at[:10] }}: {{ result.accuracy|round|int }}% from {{ result.question_count }} question(s)">
+            <span class="topic-history-bar"><span style="height: {{ result.accuracy }}%"></span></span>
+            <small>{{ result.recorded_at[:10] }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if topic.status == 'weak' or topic.status == 'improving' or topic.status == 'developing' %}
+      <div class="topic-assessment-actions">
+        <form method="post" action="{{ url_for('generate_revision_material', topic_id=topic.id) }}" data-revision-submit>
+          <button class="button button-secondary" type="submit" name="kind" value="quiz">Generate topic practice quiz</button>
+        </form>
+        <form method="post" action="{{ url_for('explain_concept_page') }}">
+          <input type="hidden" name="document_id" value="{{ topic.document_id }}">
+          <input type="hidden" name="concept" value="{{ topic.title }}">
+          <input type="hidden" name="style" value="beginner">
+          <button class="button button-secondary" type="submit">Explain this topic</button>
+        </form>
+        <a class="button button-secondary" href="{{ url_for('smart_revision', document_id=topic.document_id) }}#revision-topic-{{ topic.id }}">Review schedule</a>
+      </div>
+      {% elif topic.status == 'insufficient' %}
+      <p class="topic-insufficient-copy">Complete more topic-linked quizzes to build enough evidence for a reliable classification.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state topic-assessment-empty">
+    <span class="empty-state-icon">▤</span>
+    <strong>No tracked topics yet</strong>
+    <p>Upload a PDF and create a quiz. Topic performance will be calculated from your completed quiz answers, not sample data.</p>
+    <a href="{{ url_for('quiz_generator') }}">Create a quiz <span aria-hidden="true">→</span></a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/revision.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}My Notes — Studywise{% endblock %}
+{% block topbar_title %}Your notes library{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR LIBRARY</div>
+    <h1>My <span>notes.</span></h1>
+    <p>Keep your course material together and ready for your next study session.</p>
+  </div>
+</section>
+
+<section class="content-card upload-card">
+  <div class="upload-heading">
+    <span class="upload-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></span>
+    <div><span class="card-kicker">ADD TO YOUR LIBRARY</span><h2>Upload a PDF</h2></div>
+  </div>
+  <form class="upload-form" action="{{ url_for('notes') }}" method="post" enctype="multipart/form-data">
+    <label class="title-input-label" for="document-title">Document title <span>Optional</span></label>
+    <input class="title-input" id="document-title" type="text" name="title" maxlength="120" placeholder="Leave blank to use the PDF file name">
+    <label class="drop-zone" for="document-upload" id="drop-zone">
+      <span class="upload-cloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 14.5v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></span>
+      <strong>Drop your PDF here, or <span>browse files</span></strong>
+      <small id="upload-file-name">PDF format · Up to 16 MB</small>
+      <input id="document-upload" type="file" name="document" accept=".pdf,application/pdf" required>
+    </label>
+    <div class="upload-footer">
+      <span><span class="privacy-dot"></span> Your study files stay in your local app storage.</span>
+      <button class="button button-primary" type="submit"><span aria-hidden="true">＋</span> Add to my notes</button>
+    </div>
+  </form>
+</section>
+
+<section class="content-card library-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">YOUR STUDY MATERIAL</span><h2>All notes <span class="count-badge">{{ documents|length }}</span></h2></div>
+    <span class="library-caption">PDF DOCUMENTS</span>
+  </div>
+  {% if documents %}
+  <ul class="library-list">
+    {% for document in documents %}
+    <li class="library-row">
+      <span class="document-icon">PDF</span>
+      <span class="library-row-copy"><strong><a href="{{ url_for('document_detail', document_id=document.id) }}">{{ document.title or document.original_filename }}</a></strong><small>{{ document.original_filename }} · Added {{ document.uploaded_at[:10] }} · {% if document.page_count %}{{ document.page_count }} page{% if document.page_count != 1 %}s{% endif %}{% else %}Page information loads when opened{% endif %}</small></span>
+      <div class="library-row-actions">
+        <a class="document-action" href="{{ url_for('document_detail', document_id=document.id) }}">Details</a>
+        <a class="document-action" href="{{ url_for('open_document', document_id=document.id) }}" target="_blank" rel="noopener">Open PDF</a>
+        <form action="{{ url_for('delete_document', document_id=document.id) }}" method="post" data-confirm="Delete this document and its extracted text? This cannot be undone.">
+          <button class="document-action delete-action" type="submit">Delete</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state library-empty"><span class="empty-state-icon">▤</span><strong>Your library is waiting for its first note</strong><p>Upload a lecture or chapter PDF to keep your study materials in one place.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

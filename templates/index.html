@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Studywise — Learn from your notes{% endblock %}
+{% block topbar_title %}A calmer way to study{% endblock %}
+
+{% block content %}
+<section class="welcome-card">
+  <div class="welcome-copy">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL STUDY SPACE</div>
+    <h1>Big ideas.<br><span>Better understood.</span></h1>
+    <p>Bring your class notes together and build a study habit that works for you. Start with one document and make every study minute count.</p>
+    <div class="welcome-actions">
+      <a class="button button-primary" href="{{ url_for('dashboard') }}">Go to dashboard <span aria-hidden="true">→</span></a>
+      <a class="button button-secondary" href="{{ url_for('notes') }}">Upload your notes</a>
+    </div>
+  </div>
+  <div class="welcome-art" aria-hidden="true">
+    <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+    <div class="art-document"><span class="art-document-icon">PDF</span><span class="art-line art-line-long"></span><span class="art-line"></span><span class="art-line art-line-short"></span><span class="art-highlight"></span><span class="art-line art-line-long"></span><span class="art-line"></span><span class="art-line art-line-short"></span></div>
+    <span class="art-sparkle sparkle-a">✦</span><span class="art-sparkle sparkle-b">✳</span><span class="art-bubble">One idea at a time</span>
+  </div>
+</section>
+
+<section class="welcome-next">
+  <div><span class="card-kicker">A SIMPLE PLACE TO BEGIN</span><h2>Your notes, your pace.</h2><p>Keep learning tools close at hand and return to your study space whenever you’re ready.</p></div>
+  <a class="next-link" href="{{ url_for('dashboard') }}">Explore your dashboard <span aria-hidden="true">→</span></a>
+</section>
+{% endblock %}

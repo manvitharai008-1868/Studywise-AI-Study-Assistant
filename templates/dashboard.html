@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Studywise{% endblock %}
+{% block topbar_title %}Your learning dashboard{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> OVERVIEW</div>
+    <h1>Welcome to your <span>study space.</span></h1>
+    <p>Keep your notes close, see how you’re progressing, and take your next step.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('notes') }}"><span aria-hidden="true">＋</span> Upload notes</a>
+</section>
+
+<section class="stat-grid" aria-label="Study statistics">
+  <article class="stat-card stat-blue">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h8l4 4v12.5H6z"/><path d="M14 3.75v4h4M9 12h6M9 15.5h6"/></svg></span><span class="stat-change">YOUR LIBRARY</span></div>
+    <strong>{{ stats.documents }}</strong><p>Total uploaded notes</p>
+  </article>
+  <article class="stat-card stat-violet">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg></span><span class="stat-change">AI STUDY TOOLS</span></div>
+    <strong>{{ stats.summaries }}</strong><p>Total summaries</p>
+  </article>
+  <article class="stat-card stat-green">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.9 1.7c-1 .9-1.7 1.2-1.7 2.3M12 16.8h.01"/></svg></span><span class="stat-change">PRACTICE</span></div>
+    <strong>{{ stats.quizzes }}</strong><p>Quizzes completed</p>
+  </article>
+  <article class="stat-card stat-amber">
+    <div class="stat-card-top"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M6.5 16v-4M11 16V7M15.5 16v-6M20 16V4.5"/></svg></span><span class="stat-change">YOUR PROGRESS</span></div>
+    <strong>{% if stats.average_score is not none %}{{ stats.average_score|round|int }}%{% else %}—{% endif %}</strong><p>Average quiz score</p>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="content-card chart-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">YOUR LEARNING JOURNEY</span><h2>Recent quiz results</h2></div>
+      <a class="subtle-link" href="{{ url_for('performance') }}">View performance <span aria-hidden="true">→</span></a>
+    </div>
+    {% if chart_scores %}
+    <div class="chart-wrap"><canvas id="progress-chart" aria-label="Recent quiz scores over time" role="img"></canvas></div>
+    {% else %}
+    <div class="empty-state empty-chart"><span class="empty-state-icon">↗</span><strong>Your progress starts here</strong><p>Finish a quiz to see your scores and track your learning over time.</p><a href="{{ url_for('quiz_generator') }}">Explore quiz practice <span aria-hidden="true">→</span></a></div>
+    {% endif %}
+  </article>
+
+  <article class="content-card recent-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">YOUR LIBRARY</span><h2>Recent documents</h2></div>
+      <a class="subtle-link" href="{{ url_for('notes') }}">View all <span aria-hidden="true">→</span></a>
+    </div>
+    {% if recent_documents %}
+    <ul class="recent-list">
+      {% for document in recent_documents %}
+      <li class="recent-item">
+        <a class="recent-item-link" href="{{ url_for('document_detail', document_id=document.id) }}">
+          <span class="document-icon">PDF</span>
+          <span class="recent-item-copy"><strong>{{ document.title or document.original_filename }}</strong><small>Added {{ document.uploaded_at[:10] }}</small></span>
+          <span class="item-chevron" aria-hidden="true">↗</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state empty-documents"><span class="empty-state-icon">▤</span><strong>No notes yet</strong><p>Upload a PDF to start building your personal study library.</p><a href="{{ url_for('notes') }}">Upload your first note <span aria-hidden="true">→</span></a></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="content-card quiz-results-card">
+  <div class="card-heading">
+    <div><span class="card-kicker">KEEP BUILDING YOUR CONFIDENCE</span><h2>Latest quiz results</h2></div>
+    <a class="subtle-link" href="{{ url_for('performance') }}">All performance <span aria-hidden="true">→</span></a>
+  </div>
+  {% if recent_attempts %}
+  <div class="table-wrap">
+    <table class="results-table">
+      <thead><tr><th>QUIZ</th><th>COMPLETED</th><th>SCORE</th><th>RESULT</th></tr></thead>
+      <tbody>
+        {% for attempt in recent_attempts %}
+        <tr><td>{{ attempt.quiz_name or 'Quiz' }}</td><td>{{ attempt.completed_at[:16] }}</td><td>{{ attempt.score }} / {{ attempt.total_questions }}</td><td><span class="score-pill">{{ attempt.score_percentage|round|int }}%</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="table-empty">Your quiz results will appear here after your first practice session.</p>
+  {% endif %}
+</section>
+
+<aside class="study-tip"><span class="tip-sparkle" aria-hidden="true">✦</span><div><strong>A small reminder</strong><p>Learning takes time. Keep showing up, one idea at a time.</p></div><a href="{{ url_for('notes') }}" aria-label="Add study notes">Add a note <span aria-hidden="true">→</span></a></aside>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_scores %}
+<script>
+  window.studyProgress = {
+    labels: {{ chart_labels|tojson }},
+    scores: {{ chart_scores|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endif %}
+{% endblock %}

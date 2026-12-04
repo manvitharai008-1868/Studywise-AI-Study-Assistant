@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}AI Video Tutor · Studywise{% endblock %}
+{% block topbar_title %}Build a visual lesson from your notes{% endblock %}
+
+{% block content %}
+<section class="page-heading video-page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> LOCAL AI VIDEO LESSONS</div>
+    <h1>AI Video <span>Tutor</span></h1>
+    <p>Choose a chapter and learning level to create a source-grounded teaching script and visual slides. Stage 1 runs locally without requiring text-to-speech or FFmpeg.</p>
+  </div>
+</section>
+
+<section class="video-tool-status content-card" aria-label="Video generation tool status">
+  <div class="card-heading">
+    <div><span class="card-kicker">LOCAL GENERATION</span><h2>System readiness</h2></div>
+    <span class="video-tool-note">1280 × 720 slides · local generation</span>
+  </div>
+  <div class="video-status-grid">
+    <div class="video-status-item{% if local_ai.ready %} is-ready{% else %} is-unavailable{% endif %}">
+      <span class="video-status-dot" aria-hidden="true"></span>
+      <span><strong>Ollama</strong><small>{{ local_ai.message }}</small></span>
+    </div>
+    {% for name, tool in tools.items() %}
+    <div class="video-status-item{% if tool.available %} is-ready{% elif name == 'mermaid' %} is-optional{% else %} is-unavailable{% endif %}">
+      <span class="video-status-dot" aria-hidden="true"></span>
+      <span><strong>{{ name|capitalize }}</strong><small>{{ tool.message }}</small></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="video-tutor-layout">
+  <section class="content-card video-create-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">STAGE 1 · SCRIPT & SLIDES</span><h2>Select a PDF chapter</h2></div>
+      <span class="video-step-badge">01</span>
+    </div>
+    {% if documents %}
+      <form class="video-document-form" method="get" action="{{ url_for('video_tutor') }}">
+        <label for="video-document-select">Your notes</label>
+        <div class="video-document-select-row">
+          <select id="video-document-select" name="document_id" required>
+            <option value="">Choose an uploaded PDF</option>
+            {% for document in documents %}
+              {% if document.extracted_text|trim %}
+              <option value="{{ document.id }}"{% if selected_document_id == document.id %} selected{% endif %}>
+                {{ document.title or document.original_filename }}
+              </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <button class="button button-secondary" type="submit">Load chapters</button>
+        </div>
+      </form>
+
+      {% if selected_document %}
+        {% if available_chapters %}
+        <form class="video-generate-form" method="post" action="{{ url_for('video_tutor') }}">
+          <input type="hidden" name="document_id" value="{{ selected_document.id }}">
+          <label for="video-chapter-select">Chapter or section</label>
+          <select id="video-chapter-select" name="chapter_index" required>
+            <option value="">Choose a chapter</option>
+            {% for chapter in available_chapters %}
+            <option value="{{ chapter.index }}"{% if selected_chapter_index == chapter.index %} selected{% endif %}>
+              {{ chapter.title }} · {{ chapter.text.split()|length }} words
+            </option>
+            {% endfor %}
+          </select>
+          <label for="video-level-select">Explanation level</label>
+          <select id="video-level-select" name="explanation_level" required>
+            {% for level in explanation_levels %}
+            <option value="{{ level }}"{% if selected_explanation_level == level %} selected{% endif %}>{{ level|capitalize }}</option>
+            {% endfor %}
+          </select>
+          <p class="video-source-note">Source: {{ selected_document.title or selected_document.original_filename }}. Explanations use the selected PDF; any AI-generated illustrative examples are labeled separately from quoted note examples.</p>
+          <button class="button button-primary video-generate-button" type="submit" name="action" value="storyboard">
+            <span aria-hidden="true">▧</span> Generate script & slides
+          </button>
+          <button class="button button-secondary video-generate-button" type="submit" name="action" value="video">
+            <span aria-hidden="true">▶</span> Generate narrated MP4
+          </button>
+        </form>
+        {% else %}
+        <div class="video-inline-empty" role="status">No readable chapter text was found in this PDF.</div>
+        {% endif %}
+      {% else %}
+        <div class="video-inline-hint">Load a PDF to choose one of its detected chapters.</div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state video-empty-state">
+        <span class="empty-state-icon" aria-hidden="true">▤</span>
+        <strong>No uploaded notes yet</strong>
+        <p>Upload a text-based PDF before creating a video lesson.</p>
+        <a href="{{ url_for('notes') }}">Go to My Notes <span>→</span></a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="content-card video-library-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">YOUR LESSONS</span><h2>Saved video lessons</h2></div>
+      <span class="video-library-count">{{ saved_videos|length }}</span>
+    </div>
+    {% if saved_videos %}
+    <ul class="video-library-list">
+      {% for video in saved_videos %}
+      <li{% if selected_video and selected_video.id == video.id %} class="is-selected"{% endif %}>
+        <a href="{{ url_for('video_tutor', document_id=video.document_id, chapter_index=video.chapter_id, explanation_level=video.explanation_level, video_id=video.id) }}">
+          <span class="video-library-icon" aria-hidden="true">{% if video.status == 'completed' %}▶{% elif video.status == 'failed' %}!{% else %}…{% endif %}</span>
+          <span class="video-library-copy">
+            <strong>{{ video.title }}</strong>
+            <small>{{ video.document_title or video.original_filename }} · {{ video.chapter_title }}</small>
+          </span>
+          <span class="video-library-status status-{{ video.status }}">{{ video.status|replace('_', ' ') }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state video-library-empty">
+      <span class="empty-state-icon" aria-hidden="true">▶</span>
+      <strong>Your lessons will appear here</strong>
+      <p>Generated videos are saved privately and can be reopened from this list.</p>
+    </div>
+    {% endif %}
+
+    <div class="card-heading storyboard-library-heading">
+      <div><span class="card-kicker">STAGE 1 OUTPUTS</span><h2>Saved scripts & slides</h2></div>
+      <span class="video-library-count">{{ saved_storyboards|length }}</span>
+    </div>
+    {% if saved_storyboards %}
+    <ul class="video-library-list">
+      {% for storyboard in saved_storyboards %}
+      <li{% if selected_storyboard and selected_storyboard.id == storyboard.id %} class="is-selected"{% endif %}>
+        <a href="{{ url_for('video_tutor', document_id=storyboard.document_id, chapter_index=storyboard.chapter_id, explanation_level=storyboard.explanation_level, storyboard_id=storyboard.id) }}">
+          <span class="video-library-icon" aria-hidden="true">{% if storyboard.status == 'completed' %}▧{% elif storyboard.status == 'failed' %}!{% else %}…{% endif %}</span>
+          <span class="video-library-copy">
+            <strong>{{ storyboard.title }}</strong>
+            <small>{{ storyboard.document_title or storyboard.original_filename }} · {{ storyboard.chapter_title }} · {{ storyboard.explanation_level|capitalize }}</small>
+          </span>
+          <span class="video-library-status status-{{ storyboard.status }}">{{ storyboard.status|replace('_', ' ') }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state video-library-empty">
+      <span class="empty-state-icon" aria-hidden="true">▧</span>
+      <strong>Your scripts and slides will appear here</strong>
+      <p>Stage 1 outputs are saved separately from narrated MP4 videos.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if selected_storyboard %}
+  {% if selected_storyboard.status == 'completed' %}
+  <section class="content-card storyboard-result-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">TEACHING SCRIPT · {{ selected_storyboard.explanation_level|capitalize }}</span><h2>{{ selected_storyboard.title }}</h2></div>
+      <span class="video-duration">{{ storyboard_scenes|length }} slides</span>
+    </div>
+    <p class="video-source-note">Generated from “{{ selected_storyboard.chapter_title }}” in {{ selected_storyboard.document_title or selected_storyboard.original_filename }}. AI-created diagrams are teaching aids, not images extracted from the PDF; illustrative examples are labeled and are not claimed as note content.</p>
+    <p class="video-source-note">This is the Stage 1 teaching script and slide output; it is not an MP4 video.</p>
+    <div class="video-inline-hint storyboard-ready-message" role="status">{{ selected_storyboard.status_message }}</div>
+    {% if storyboard_scenes %}
+    <div class="storyboard-scene-list">
+      {% for item in storyboard_scenes %}
+      <article class="storyboard-scene">
+        <div class="storyboard-slide-frame">
+          <img src="{{ item.slide_url }}" alt="Generated teaching slide: {{ item.slide_title }}" loading="lazy">
+        </div>
+        <div class="storyboard-scene-copy">
+          <span class="card-kicker">SCENE {{ loop.index }}</span>
+          <h3>{{ item.scene.title }}</h3>
+          {% if item.scene.definition %}
+          <div class="storyboard-section"><strong>Definition</strong><p>{{ item.scene.definition }}</p></div>
+          {% endif %}
+          {% if item.scene.explanation %}
+          <div class="storyboard-section"><strong>Explanation</strong><p>{{ item.scene.explanation }}</p></div>
+          {% endif %}
+          {% if item.scene.key_points %}
+          <div class="storyboard-section"><strong>Important points</strong><ul>{% for point in item.scene.key_points %}<li>{{ point }}</li>{% endfor %}</ul></div>
+          {% endif %}
+          {% if item.scene.example %}
+          <div class="storyboard-section storyboard-example">
+            <strong>{% if item.scene.example_source == 'notes' %}Example quoted from the notes{% else %}AI-generated illustrative example · not stated in PDF{% endif %}</strong>
+            <p>{{ item.scene.example }}</p>
+          </div>
+          {% endif %}
+          {% if item.scene.diagram_title and item.scene.diagram_explanation %}
+          <div class="storyboard-section"><strong>{{ item.scene.diagram_title }} · AI-generated diagram</strong><p>{{ item.scene.diagram_explanation }}</p></div>
+          {% endif %}
+          <details class="storyboard-narration">
+            <summary>Read the full teaching narration</summary>
+            <p>{{ item.scene.narration }}</p>
+          </details>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="video-inline-empty" role="alert">This saved script could not be displayed because its slide data is missing.</div>
+    {% endif %}
+  </section>
+  {% elif selected_storyboard.status == 'failed' %}
+  <section class="content-card video-job-card is-failed" role="alert">
+    <div class="video-job-heading"><span class="video-job-icon" aria-hidden="true">!</span><div><span class="card-kicker">STAGE 1 FAILED</span><h2>We couldn't create the teaching slides</h2></div></div>
+    <p>{{ selected_storyboard.error_message or "The local script and slide generation process did not complete." }}</p>
+  </section>
+  {% else %}
+  <section class="content-card video-job-card" id="storyboard-generation-job"
+      data-status-url="{{ url_for('video_storyboard_job_status', storyboard_id=selected_storyboard.id) }}"
+      data-page-url="{{ url_for('video_tutor', storyboard_id=selected_storyboard.id) }}"
+      role="status" aria-live="polite">
+    <div class="video-job-heading"><span class="video-job-spinner" aria-hidden="true"></span><div><span class="card-kicker">STAGE 1 · SCRIPT & SLIDES</span><h2 id="storyboard-job-message">{{ selected_storyboard.status_message }}</h2></div></div>
+    <div class="video-progress-track"><span id="storyboard-job-progress" style="width: {{ selected_storyboard.progress }}%"></span></div>
+    <div class="video-progress-copy"><span id="storyboard-job-status">{{ selected_storyboard.status|replace('_', ' ')|capitalize }}</span><span id="storyboard-job-percent">{{ selected_storyboard.progress }}%</span></div>
+    <p class="video-source-note">Only the teaching script and slides are being prepared. No MP4 is created by this Stage 1 action.</p>
+  </section>
+  {% endif %}
+{% endif %}
+
+{% if selected_video %}
+  {% if selected_video.status == 'completed' %}
+  <section class="content-card video-player-card">
+    <div class="card-heading">
+      <div><span class="card-kicker">READY TO STUDY</span><h2>{{ selected_video.title }}</h2></div>
+      <span class="video-duration">{% if selected_video.duration_seconds %}{{ (selected_video.duration_seconds / 60)|round(1) }} min{% else %}Video lesson{% endif %}</span>
+    </div>
+    <div class="video-player-wrap">
+      <video id="video-lesson-player" controls playsinline preload="metadata">
+        <source src="{{ url_for('stream_video_tutorial', video_id=selected_video.id) }}" type="video/mp4">
+        <track kind="subtitles" src="{{ url_for('stream_video_subtitles', video_id=selected_video.id) }}" srclang="en" label="English" default>
+        Your browser does not support embedded video.
+      </video>
+    </div>
+    <div class="video-player-actions">
+      <button class="button button-secondary" type="button" data-video-replay>Replay</button>
+      <label for="video-speed-select">Playback speed</label>
+      <select id="video-speed-select" data-video-speed aria-label="Playback speed">
+        <option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <span class="video-audio-note">Use the player controls for volume and fullscreen.</span>
+    </div>
+    <p class="video-source-note">This {{ selected_video.explanation_level|capitalize }} lesson was generated from “{{ selected_video.chapter_title }}” in {{ selected_video.document_title or selected_video.original_filename }}. Captions are available in the player settings.</p>
+  </section>
+  {% elif selected_video.status == 'failed' %}
+  <section class="content-card video-job-card is-failed" role="alert">
+    <div class="video-job-heading"><span class="video-job-icon" aria-hidden="true">!</span><div><span class="card-kicker">GENERATION FAILED</span><h2>We couldn't create this lesson</h2></div></div>
+    <p>{{ selected_video.error_message or "The local video generation process did not complete." }}</p>
+    <p class="video-source-note">Check the local AI, Piper voice, and FFmpeg readiness above, then try generating the chapter again.</p>
+  </section>
+  {% else %}
+  <section class="content-card video-job-card" id="video-generation-job"
+      data-status-url="{{ url_for('video_tutor_job_status', video_id=selected_video.id) }}"
+      data-page-url="{{ url_for('video_tutor', video_id=selected_video.id) }}"
+      role="status" aria-live="polite">
+    <div class="video-job-heading"><span class="video-job-spinner" aria-hidden="true"></span><div><span class="card-kicker">VIDEO GENERATION</span><h2 id="video-job-message">{{ selected_video.status_message }}</h2></div></div>
+    <div class="video-progress-track"><span id="video-job-progress" style="width: {{ selected_video.progress }}%"></span></div>
+    <div class="video-progress-copy"><span id="video-job-status">{{ selected_video.status|replace('_', ' ')|capitalize }}</span><span id="video-job-percent">{{ selected_video.progress }}%</span></div>
+    <p class="video-source-note">Generation runs locally and can take several minutes. This page will update when the MP4 is ready.</p>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/video_tutor.js') }}" defer></script>
+{% endblock %}

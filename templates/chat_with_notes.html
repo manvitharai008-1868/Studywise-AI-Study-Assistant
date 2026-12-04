@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Chat With Notes — Studywise{% endblock %}
+{% block topbar_title %}Ask your uploaded notes{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> RETRIEVAL-AUGMENTED STUDY</div>
+    <h1>Chat with <span>your notes.</span></h1>
+    <p>Ask a question about one PDF at a time. Answers are generated from relevant passages in that document.</p>
+  </div>
+</section>
+
+{% if documents %}
+<section class="chat-document-picker content-card">
+  <form action="{{ url_for('chat_with_notes') }}" method="get">
+    <div class="chat-picker-copy">
+      <label for="chat-document">Choose a study document</label>
+      <small>Each document has its own conversation and vector search index.</small>
+    </div>
+    <select id="chat-document" name="document_id" required>
+      <option value="" disabled{% if not document %} selected{% endif %}>Select a PDF from My Notes</option>
+      {% for item in documents %}
+      <option value="{{ item.id }}"{% if selected_document_id == item.id %} selected{% endif %}>{{ item.title or item.original_filename }} · {{ item.original_filename }}</option>
+      {% endfor %}
+    </select>
+    <button class="button button-primary" type="submit">Open chat <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+
+{% if document %}
+<section class="chat-workspace content-card">
+  <div class="chat-document-heading">
+    <span class="chat-document-icon" aria-hidden="true">PDF</span>
+    <div>
+      <span class="card-kicker">CURRENT SOURCE</span>
+      <h2>{{ document.title or document.original_filename }}</h2>
+      <p>{{ document.original_filename }}</p>
+    </div>
+  </div>
+  <div class="chat-grounding-note"><span aria-hidden="true">ⓘ</span><span>Answers are AI-generated paraphrases grounded in retrieved passages, not direct quotations. Page references show the note excerpts used.</span></div>
+
+  <div id="chat-history" class="chat-history" aria-live="polite" aria-relevant="additions text">
+    {% if messages %}
+      {% for message in messages %}
+      <article class="chat-message chat-message-{{ message.role }}">
+        {% if message.role == 'assistant' %}<span class="chat-avatar" aria-hidden="true">AI</span>{% endif %}
+        <div class="chat-bubble">
+          <div class="chat-message-meta">{% if message.role == 'assistant' %}Study Assistant{% else %}You{% endif %}<span>{{ message.created_at[:16] }}</span></div>
+          <p class="chat-message-content">{{ message.content }}</p>
+          {% if message.role == 'assistant' and message.sources %}
+          <div class="chat-sources">
+            <span>NOTES USED</span>
+            {% for source in message.sources %}
+            <span class="chat-source-chip">{{ document.title or document.original_filename }}{% if source.page_number %} · p. {{ source.page_number }}{% else %} · page unavailable{% endif %}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    {% else %}
+    <div class="chat-empty-state">
+      <span class="chat-empty-icon" aria-hidden="true">⌁</span>
+      <strong>What would you like to understand?</strong>
+      <p>Your chat and search results stay with this document. Ask about a concept, definition, or process in your notes.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <form id="chat-question-form" class="chat-question-form" action="{{ url_for('chat_with_notes') }}" method="post">
+    <input type="hidden" name="document_id" value="{{ document.id }}">
+    <label class="sr-only" for="chat-question">Ask a question about this PDF</label>
+    <textarea id="chat-question" name="question" rows="2" maxlength="2000" placeholder="Ask a question about these notes…" required></textarea>
+    <div class="chat-input-footer">
+      <span>Answers are limited to this PDF’s content.</span>
+      <button id="send-chat-question" class="button button-primary" type="submit">
+        <span class="chat-send-label">Send <span aria-hidden="true">↑</span></span>
+        <span id="chat-send-loading" class="summary-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span> Searching notes…</span>
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% else %}
+<section class="content-card chat-no-documents">
+  <div class="empty-state">
+    <span class="empty-state-icon">PDF</span>
+    <strong>Upload a PDF to start a notes chat</strong>
+    <p>Once you add a text-based PDF, you can ask questions and see the relevant page references.</p>
+    <a href="{{ url_for('notes') }}">Go to My Notes <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+{% endblock %}
